@@ -1,84 +1,102 @@
-// Googleログインとクラウドセーブ（Firebase Authentication + Cloud Firestore の無料枠）
+// Googleログインとクラウドセーブ（Cloudflare Pages Functions + D1。API は functions/api/）
 // ログインしていない間は何もしない＝ゲストは端末内保存だけで遊べる。
-import { firebaseConfig } from './firebase-config.js';
 import * as save from './storage.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
-export const cloudEnabled = !!firebaseConfig;
+const API = 'api';
+const TOKEN_KEY = 'photoPuzzle.cloud.v1';
+const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
-let fb = null;
-let user = null;
+export let cloudEnabled = false;
+let clientId = null;
+let session = null; // { token, user: { name, picture } }
 let status = 'guest'; // guest | syncing | synced | error
-let ready = false;
 const listeners = new Set();
 let pushTimer = null;
+let gsiReady = null;
 
 export function onCloudChange(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-const emit = () => listeners.forEach((fn) => fn({ user, status }));
+const emit = () => listeners.forEach((fn) => fn({ user: getUser(), status }));
 const setStatus = (s) => {
   status = s;
   emit();
 };
 
-export const getUser = () => user;
+export const getUser = () => session?.user || null;
 export const getStatus = () => status;
-export const isReady = () => ready;
 
-export async function initCloud() {
-  if (!cloudEnabled) return;
+function readSession() {
   try {
-    const [appM, authM, fsM] = await Promise.all([
-      import(`${SDK}/firebase-app.js`),
-      import(`${SDK}/firebase-auth.js`),
-      import(`${SDK}/firebase-firestore.js`),
-    ]);
-    const app = appM.initializeApp(firebaseConfig);
-    const auth = authM.getAuth(app);
-    const db = fsM.getFirestore(app);
-    fb = { auth, db, authM, fsM };
-    authM.getRedirectResult(auth).catch(() => {});
-    authM.onAuthStateChanged(auth, async (u) => {
-      user = u;
-      ready = true;
-      if (u) await pull();
-      else setStatus('guest');
-    });
-    save.subscribe((reason) => {
-      if (!user || reason === 'cloud') return;
-      schedulePush(reason === 'clear' ? 300 : 1500);
-    });
-    // アプリを閉じる前に送っておく
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && pushTimer) {
-        clearTimeout(pushTimer);
-        pushTimer = null;
-        push();
-      }
-    });
-  } catch (e) {
-    console.warn('クラウドセーブを初期化できませんでした', e);
-    ready = true;
-    setStatus('error');
+    const s = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
+    return s && typeof s.token === 'string' ? s : null;
+  } catch {
+    return null;
+  }
+}
+function writeSession(s) {
+  try {
+    if (s) localStorage.setItem(TOKEN_KEY, JSON.stringify(s));
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // 保存できない環境では、このページを開いている間だけログイン状態を持つ
   }
 }
 
-function ref() {
-  return fb.fsM.doc(fb.db, 'saves', user.uid);
+async function api(path, { method = 'GET', body } = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (session) headers.authorization = `Bearer ${session.token}`;
+  const res = await fetch(`${API}/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401 && session) {
+    // セッション切れ。ゲストに戻す（端末のデータはそのまま）
+    session = null;
+    writeSession(null);
+    setStatus('guest');
+  }
+  if (!res.ok) throw new Error(`api ${path} ${res.status}`);
+  return res.json();
 }
 
-// クラウドのデータを取ってきて端末のデータと合わせ、合わせた結果を送り返す
-async function pull() {
+export async function initCloud() {
+  try {
+    const cfg = await api('config');
+    clientId = cfg.googleClientId;
+    cloudEnabled = !!clientId;
+  } catch {
+    cloudEnabled = false; // API がない環境（ローカルの静的サーバーなど）ではゲストのみ
+  }
+  if (!cloudEnabled) {
+    emit();
+    return;
+  }
+  save.subscribe((reason) => {
+    if (!session || reason === 'cloud') return;
+    if (reason === 'reset') return; // 消去は overwriteCloud が担当
+    schedulePush(reason === 'clear' ? 300 : 1500);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && pushTimer) {
+      clearTimeout(pushTimer);
+      pushTimer = null;
+      push();
+    }
+  });
+  session = readSession();
+  emit();
+  if (session) await sync();
+}
+
+// クラウドのデータと端末のデータを合わせる（サーバー側でも★の多い方を残す）
+async function sync() {
   setStatus('syncing');
   try {
-    const snap = await fb.fsM.getDoc(ref());
-    if (snap.exists()) save.mergeIn(snap.data(), 'cloud');
-    await push();
+    const { save: merged } = await api('save', { method: 'PUT', body: { save: save.snapshot() } });
+    save.mergeIn(merged, 'cloud');
+    setStatus('synced');
   } catch (e) {
-    console.warn('クラウドから読み込めませんでした', e);
-    setStatus('error');
+    console.warn('クラウドと同期できませんでした', e);
+    if (session) setStatus('error');
   }
 }
 
@@ -91,47 +109,88 @@ function schedulePush(delay) {
 }
 
 async function push() {
-  if (!user) return;
+  if (!session) return;
   setStatus('syncing');
   try {
-    const s = save.snapshot();
-    await fb.fsM.setDoc(ref(), {
-      cleared: s.cleared,
-      settings: s.settings,
-      updatedAt: s.updatedAt || Date.now(),
-      serverTime: fb.fsM.serverTimestamp(),
-    });
+    await api('save', { method: 'PUT', body: { save: save.snapshot() } });
     setStatus('synced');
   } catch (e) {
     console.warn('クラウドに保存できませんでした', e);
-    setStatus('error');
+    if (session) setStatus('error');
   }
 }
 
-export async function signIn() {
-  if (!fb) return;
-  const provider = new fb.authM.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+function loadGsi() {
+  if (!gsiReady) {
+    gsiReady = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = GSI_SRC;
+      s.async = true;
+      s.onload = () => resolve(window.google.accounts.id);
+      s.onerror = () => {
+        gsiReady = null;
+        reject(new Error('gsi_load_failed'));
+      };
+      document.head.append(s);
+    });
+  }
+  return gsiReady;
+}
+
+// 設定画面に「Googleでログイン」ボタンを描く
+export async function renderSignInButton(container, onError) {
+  if (!cloudEnabled) return;
   try {
-    await fb.authM.signInWithPopup(fb.auth, provider);
+    const gsi = await loadGsi();
+    gsi.initialize({
+      client_id: clientId,
+      callback: async ({ credential }) => {
+        try {
+          setStatus('syncing');
+          const res = await api('auth/google', { method: 'POST', body: { credential } });
+          session = { token: res.token, user: res.user };
+          writeSession(session);
+          await sync();
+        } catch (e) {
+          console.warn(e);
+          session = null;
+          setStatus('guest');
+          onError?.();
+        }
+      },
+    });
+    container.innerHTML = '';
+    gsi.renderButton(container, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ja', width: Math.min(320, container.clientWidth || 320) });
   } catch (e) {
-    if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') {
-      await fb.authM.signInWithRedirect(fb.auth, provider);
-    } else if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request') {
-      throw e;
-    }
+    console.warn(e);
+    onError?.();
   }
 }
 
 export async function signOut() {
-  if (!fb) return;
+  if (!session) return;
   clearTimeout(pushTimer);
   if (pushTimer) await push();
   pushTimer = null;
-  await fb.authM.signOut(fb.auth);
+  try {
+    await api('logout', { method: 'POST' });
+  } catch {
+    // サーバーに届かなくても端末側はログアウトする
+  }
+  session = null;
+  writeSession(null);
+  try {
+    window.google?.accounts.id.disableAutoSelect();
+  } catch {}
+  setStatus('guest');
 }
 
-// セーブ消去のときはクラウド側も空にする（合わせると元に戻ってしまうため）
+// セーブ消去のときはクラウド側も空で上書きする（合わせると元に戻ってしまうため）
 export async function overwriteCloud() {
-  if (user) await push();
+  if (!session) return;
+  try {
+    await api('save?mode=replace', { method: 'PUT', body: { save: save.snapshot() } });
+  } catch (e) {
+    console.warn(e);
+  }
 }

@@ -4,6 +4,13 @@
   "type": "module",
   "scripts": {
     "test": "node tests/verify-all.js",
-    "serve": "python3 -m http.server 8000"
+    "serve": "python3 -m http.server 8000",
+    "build": "node tools/build.js",
+    "dev": "node tools/build.js && wrangler pages dev --port 8788",
+    "db:migrate": "wrangler d1 migrations apply photo-puzzle --remote",
+    "deploy": "node tools/build.js && wrangler pages deploy --branch main"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }

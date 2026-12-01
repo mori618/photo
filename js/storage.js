@@ -1,30 +1,11 @@
 // セーブ。基本は端末内（localStorage）に保存し、Googleログイン中はクラウドにも同期する（cloud.js）。
 
-const KEY = 'photoPuzzle.save.v1';
+import { emptySave as defaults, normalizeSave as normalize, mergeSaves } from './save-merge.js';
 
-function defaults() {
-  return { cleared: {}, settings: { sound: true }, updatedAt: 0 };
-}
+const KEY = 'photoPuzzle.save.v1';
 
 let state = load();
 const listeners = new Set();
-
-function normalize(data) {
-  const d = defaults();
-  if (!data || typeof data !== 'object') return d;
-  const cleared = {};
-  if (data.cleared && typeof data.cleared === 'object') {
-    for (const [k, v] of Object.entries(data.cleared)) {
-      const n = Math.max(0, Math.min(3, Math.floor(Number(v) || 0)));
-      if (n > 0 && /^[a-z]+-\d{3}$/.test(k)) cleared[k] = n;
-    }
-  }
-  return {
-    cleared,
-    settings: { ...d.settings, ...(data.settings || {}) },
-    updatedAt: Number(data.updatedAt) || 0,
-  };
-}
 
 function load() {
   try {
@@ -56,20 +37,13 @@ export function snapshot() {
 
 // 別のセーブ（クラウドや引き継ぎコード）と合わせる。各ステージは★の多い方を残す
 export function mergeIn(other, reason = 'merge') {
-  const o = normalize(other);
-  let changed = false;
-  for (const [k, v] of Object.entries(o.cleared)) {
-    if ((state.cleared[k] || 0) < v) {
-      state.cleared[k] = v;
-      changed = true;
-    }
-  }
-  if (o.updatedAt > state.updatedAt) {
-    state.settings = { ...state.settings, ...o.settings };
-    changed = true;
-  }
-  if (changed) save(reason);
-  return changed;
+  const merged = mergeSaves(state, other);
+  const changed = JSON.stringify(merged.cleared) !== JSON.stringify(state.cleared)
+    || JSON.stringify(merged.settings) !== JSON.stringify(state.settings);
+  if (!changed) return false;
+  state = { ...merged, updatedAt: state.updatedAt };
+  save(reason);
+  return true;
 }
 
 // ブラウザに「このデータは消さないで」とお願いする（対応ブラウザのみ）

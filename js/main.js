@@ -71,8 +71,8 @@ function accountChip() {
   const st = cloud.getStatus();
   const label = st === 'syncing' ? '同期中…' : st === 'error' ? '同期エラー' : 'クラウド保存中';
   return el('button', { class: `account-chip signed ${st}`, onclick: () => { sound('tap'); showSettings(); } },
-    u.photoURL ? el('img', { class: 'avatar', src: u.photoURL, alt: '', referrerpolicy: 'no-referrer' }) : el('span', { class: 'dot' }),
-    el('span', { class: 'chip-name', text: u.displayName || 'ログイン中' }),
+    u.picture ? el('img', { class: 'avatar', src: u.picture, alt: '', referrerpolicy: 'no-referrer' }) : el('span', { class: 'dot' }),
+    el('span', { class: 'chip-name', text: u.name || 'ログイン中' }),
     el('span', { class: 'chip-action', text: label }));
 }
 
@@ -319,29 +319,23 @@ function showSettings() {
 function accountSection() {
   const box = el('section', { class: 'setting-card' }, el('h2', { text: 'セーブデータの保存先' }));
   if (!cloud.cloudEnabled) {
-    box.append(el('p', { class: 'setting-help', text: 'いまはこの端末の中に保存しています。Googleログインは準備中です。' }));
+    box.append(el('p', { class: 'setting-help', text: 'いまはこの端末の中に保存しています（Googleログインはサーバーに公開したときだけ使えます）。' }));
     return box;
   }
   const u = cloud.getUser();
   if (!u) {
+    const holder = el('div', { class: 'gsi-holder' }, el('span', { class: 'setting-help', text: 'ログインボタンを読み込み中…' }));
     box.append(
       el('p', { class: 'setting-help', text: 'ゲストのままでも遊べます（この端末に保存）。Googleでログインすると、クラウドにも保存されて別の端末でも同じデータで遊べます。いまの進み具合はそのまま引き継がれます。' }),
-      el('button', { class: 'big-btn google', onclick: async () => {
-        sound('tap');
-        try {
-          await cloud.signIn();
-        } catch (e) {
-          console.warn(e);
-          toast('ログインできませんでした');
-        }
-      } }, el('span', { class: 'g-logo', text: 'G' }), 'Googleでログイン'));
+      holder);
+    requestAnimationFrame(() => cloud.renderSignInButton(holder, () => toast('ログインできませんでした')));
   } else {
     const st = cloud.getStatus();
     box.append(
       el('div', { class: 'account-row' },
-        u.photoURL ? el('img', { class: 'avatar big', src: u.photoURL, alt: '', referrerpolicy: 'no-referrer' }) : null,
+        u.picture ? el('img', { class: 'avatar big', src: u.picture, alt: '', referrerpolicy: 'no-referrer' }) : null,
         el('div', {},
-          el('div', { class: 'account-name', text: u.displayName || 'ログイン中' }),
+          el('div', { class: 'account-name', text: u.name || 'ログイン中' }),
           el('div', { class: `sync-state ${st}`, text: st === 'syncing' ? '同期中…' : st === 'error' ? '同期できませんでした（通信を確認してください）' : 'クラウドに保存済み' }))),
       el('button', { class: 'big-btn', onclick: async () => {
         sound('tap');

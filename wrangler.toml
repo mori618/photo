@@ -1,0 +1,16 @@
+# Cloudflare Pages（ゲーム本体）＋ Pages Functions（functions/api のクラウドセーブ API）＋ D1
+# 手順は docs/CLOUDFLARE.md を参照
+name = "photo-puzzle"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-10-01"
+
+[vars]
+# Googleログインのクライアント ID（ggdemon と同じものを使い回す。承認済みの JavaScript 生成元にこのサイトの URL を追加すること）
+GOOGLE_CLIENT_ID = "1004581390920-9bb0ae82ck4ude6kc3dk4d08g1b0241k.apps.googleusercontent.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "photo-puzzle"
+# `npx wrangler d1 create photo-puzzle` の出力に表示される ID に置き換える
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "migrations"

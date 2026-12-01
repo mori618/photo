@@ -13,16 +13,16 @@ python3 -m http.server 8000
 
 ブラウザで http://localhost:8000/ を開きます。
 
-## GitHub Pages で公開
+## 公開
 
-リポジトリの Settings → Pages で「Deploy from a branch」→ `main` / `/(root)` を選ぶだけで公開できます。
+Cloudflare Pages に公開します（`npm run deploy`）。手順は [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)。
 
 ## セーブデータ
 
 - 基本はゲスト（端末内の localStorage に保存。ブラウザに「消さないで」と依頼もしています）
 - 設定画面の「引き継ぎコード」で、ログインなしでもバックアップ・別端末への移行ができます
-- Googleログインを有効にすると、クラウド（Firebase の無料枠）にも保存され、別の端末でも同じデータで遊べます
-  - 設定手順は [docs/FIREBASE.md](docs/FIREBASE.md)。`js/firebase-config.js` に値を入れるまでログインボタンは出ません
+- Googleでログインすると、Cloudflare D1 にも保存され、別の端末でも同じデータで遊べます（ステージごとに★の多い方を残して合わせます）
+- 公開・API の詳細は [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)
 
 ## テスト
 
@@ -43,7 +43,8 @@ node tests/verify-all.js
 | `js/rewards.js` | 報酬画像（仮画像の生成を含む） |
 | `js/gallery.js` | ギャラリーと全画面ビューア |
 | `js/chars.js` | 3キャラ（みき・のあ・りお）の色・アイコン |
-| `js/cloud.js` / `js/firebase-config.js` | Googleログインとクラウドセーブ |
+| `js/cloud.js` / `js/save-merge.js` | Googleログインとクラウドセーブ（端末側）、セーブの合成 |
+| `functions/api/` / `migrations/` | クラウドセーブ API（Pages Functions）と D1 のテーブル |
 | `js/decor.js` | 画面の飾りに使う写真 |
 | `js/modes/*.js` | 各モード。`generate(n)` で問題を作り、`mount(el, puzzle, api)` で盤面を表示、`check(puzzle)` でテスト用の検証 |
 | `data/rewards.json` | ステージと報酬画像の対応（`image: null` なら仮画像） |
