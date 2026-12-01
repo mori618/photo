@@ -1,8 +1,9 @@
-// Googleログインとクラウドセーブ（Cloudflare Pages Functions + D1。API は functions/api/）
+// Googleログインとクラウドセーブ（Cloudflare Worker + D1。API は server/）
 // ログインしていない間は何もしない＝ゲストは端末内保存だけで遊べる。
 import * as save from './storage.js';
+import { API_BASE } from './server-config.js';
 
-const API = 'api';
+const API = API_BASE;
 const TOKEN_KEY = 'photoPuzzle.cloud.v1';
 const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
@@ -59,6 +60,10 @@ async function api(path, { method = 'GET', body } = {}) {
 }
 
 export async function initCloud() {
+  if (!API) {
+    emit();
+    return;
+  }
   try {
     const cfg = await api('config');
     clientId = cfg.googleClientId;

@@ -1,0 +1,18 @@
+# 写真コレクション・パズル クラウドセーブサーバー（Cloudflare Workers）
+# デプロイ: cd server && npx wrangler deploy
+name = "photo-puzzle-api"
+main = "src/index.js"
+workers_dev = true
+compatibility_date = "2025-10-01"
+
+[vars]
+# 呼び出しを許可するサイト（カンマ区切り）
+ALLOWED_ORIGINS = "https://mori618.github.io,http://localhost:8000"
+# Googleログインのクライアント ID（ggdemon と同じもの。承認済みの JavaScript 生成元に https://mori618.github.io が入っていること）
+GOOGLE_CLIENT_ID = "1004581390920-9bb0ae82ck4ude6kc3dk4d08g1b0241k.apps.googleusercontent.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "photo-puzzle"
+database_id = "53df54ef-f11a-4a60-9956-9348b3476287"
+migrations_dir = "migrations"

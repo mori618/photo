@@ -15,13 +15,13 @@ python3 -m http.server 8000
 
 ## 公開
 
-Cloudflare Pages と GitHub を連携しており、`main` に push すると自動で公開されます。手順は [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)。
+ゲームは GitHub Pages、クラウドセーブ API は Cloudflare Worker（`server/`）です。手順は [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)。
 
 ## セーブデータ
 
 - 基本はゲスト（端末内の localStorage に保存。ブラウザに「消さないで」と依頼もしています）
 - 設定画面の「引き継ぎコード」で、ログインなしでもバックアップ・別端末への移行ができます
-- Googleでログインすると、Cloudflare D1 にも保存され、別の端末でも同じデータで遊べます（ステージごとに★の多い方を残して合わせます）
+- Googleでログインすると、Cloudflare（Worker + D1）にも保存され、別の端末でも同じデータで遊べます（ステージごとに★の多い方を残して合わせます）
 - 公開・API の詳細は [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)
 
 ## テスト
@@ -44,7 +44,8 @@ node tests/verify-all.js
 | `js/gallery.js` | ギャラリーと全画面ビューア |
 | `js/chars.js` | 3キャラ（みき・のあ・りお）の色・アイコン |
 | `js/cloud.js` / `js/save-merge.js` | Googleログインとクラウドセーブ（端末側）、セーブの合成 |
-| `functions/api/` / `migrations/` | クラウドセーブ API（Pages Functions）と D1 のテーブル |
+| `server/` | クラウドセーブ API（Cloudflare Worker）と D1 のテーブル |
+| `js/server-config.js` | API の URL |
 | `js/decor.js` | 画面の飾りに使う写真 |
 | `js/modes/*.js` | 各モード。`generate(n)` で問題を作り、`mount(el, puzzle, api)` で盤面を表示、`check(puzzle)` でテスト用の検証 |
 | `data/rewards.json` | ステージと報酬画像の対応（`image: null` なら仮画像） |

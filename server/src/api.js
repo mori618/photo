@@ -1,11 +1,11 @@
-// クラウドセーブ API（Cloudflare Pages Functions + D1）
+// クラウドセーブ API の本体（Cloudflare Worker + D1）。入口は index.js
 //   GET  /api/config        … GoogleクライアントID
 //   POST /api/auth/google   … Googleの IDトークンでログインし、セッショントークンを発行
 //   GET  /api/me            … ログイン中のユーザー
 //   GET  /api/save          … セーブを取得
 //   PUT  /api/save          … セーブを送信（サーバー側で★の多い方を残して合わせる。?mode=replace で上書き）
 //   POST /api/logout        … この端末のセッションを消す
-import { verifyGoogleIdToken } from '../_lib/google.js';
+import { verifyGoogleIdToken } from './google.js';
 import { normalizeSave, mergeSaves, emptySave } from '../../js/save-merge.js';
 
 const MAX_BODY = 64 * 1024;
@@ -61,8 +61,8 @@ async function storeSave(env, sub, save) {
   ).bind(sub, JSON.stringify(save), Date.now()).run();
 }
 
-export async function onRequest({ request, env, params }) {
-  const path = '/' + [].concat(params.path || []).join('/');
+// path は /api を除いた部分（例 /save）
+export async function handleApi(request, env, path) {
   const method = request.method;
   try {
     if (path === '/config' && method === 'GET') {

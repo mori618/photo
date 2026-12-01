@@ -5,9 +5,9 @@
   "scripts": {
     "test": "node tests/verify-all.js",
     "serve": "python3 -m http.server 8000",
-    "build": "node tools/build.js",
-    "dev": "node tools/build.js && wrangler pages dev --port 8788",
-    "db:migrate": "wrangler d1 migrations apply photo-puzzle --remote"
+    "server:dev": "cd server && wrangler d1 migrations apply photo-puzzle --local && wrangler dev --port 8787",
+    "server:migrate": "cd server && wrangler d1 migrations apply photo-puzzle --remote",
+    "server:deploy": "cd server && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
