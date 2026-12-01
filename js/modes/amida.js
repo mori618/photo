@@ -212,7 +212,7 @@ export function mount(root, puzzle, api) {
       const g = puzzle.goals[c];
       const color = g >= 0 ? CHARS[g].color : '#4a4f63';
       s += `<rect class="goal" x="${c * CW + 12}" y="${Y(rows) + 14}" width="${CW - 24}" height="${BOT - 28}" rx="12" fill="${color}"/>`;
-      if (g >= 0) s += `<text class="goal-label" x="${X(c)}" y="${Y(rows) + BOT / 2}">${CHARS[g].key}</text>`;
+      if (g >= 0) s += `<g class="goal-icon">${ballSvg(g, X(c), Y(rows) + BOT / 2, 19)}</g>`;
     }
     // ボール
     puzzle.balls.forEach((b, k) => {

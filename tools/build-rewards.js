@@ -7,12 +7,12 @@ import { stageId } from '../js/storage.js';
 const path = new URL('../data/rewards.json', import.meta.url);
 let old = [];
 try { old = JSON.parse(fs.readFileSync(path, 'utf8')); } catch {}
-const keep = new Map(old.map((r) => [r.id, r.image]));
+const keep = new Map(old.map((r) => [r.id, r]));
 const list = [];
 for (const m of MODES) {
   for (let n = 1; n <= m.count; n++) {
     const id = stageId(m.id, n);
-    list.push({ id, no: globalNo(m.id, n), image: keep.get(id) ?? null });
+    list.push({ id, no: globalNo(m.id, n), image: keep.get(id)?.image ?? null, thumb: keep.get(id)?.thumb ?? null });
   }
 }
 fs.writeFileSync(path, '[\n' + list.map((r) => '  ' + JSON.stringify(r)).join(',\n') + '\n]\n');

@@ -23,6 +23,13 @@ export function hasRealImage(id) {
   return !!table.get(id)?.image;
 }
 
+// 一覧用の小さい画像（なければ本画像か仮画像）
+export function rewardThumb(id, modeName, no) {
+  const r = table.get(id);
+  if (r && r.thumb) return r.thumb;
+  return rewardUrl(id, modeName, no);
+}
+
 export function rewardUrl(id, modeName, no) {
   const r = table.get(id);
   if (r && r.image) return r.image;

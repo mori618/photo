@@ -17,6 +17,13 @@ python3 -m http.server 8000
 
 リポジトリの Settings → Pages で「Deploy from a branch」→ `main` / `/(root)` を選ぶだけで公開できます。
 
+## セーブデータ
+
+- 基本はゲスト（端末内の localStorage に保存。ブラウザに「消さないで」と依頼もしています）
+- 設定画面の「引き継ぎコード」で、ログインなしでもバックアップ・別端末への移行ができます
+- Googleログインを有効にすると、クラウド（Firebase の無料枠）にも保存され、別の端末でも同じデータで遊べます
+  - 設定手順は [docs/FIREBASE.md](docs/FIREBASE.md)。`js/firebase-config.js` に値を入れるまでログインボタンは出ません
+
 ## テスト
 
 全200ステージが生成でき、同じ番号なら同じ問題になり、どれも解けることを確認します。
@@ -35,11 +42,13 @@ node tests/verify-all.js
 | `js/rng.js` | シード付き乱数 |
 | `js/rewards.js` | 報酬画像（仮画像の生成を含む） |
 | `js/gallery.js` | ギャラリーと全画面ビューア |
-| `js/chars.js` | 3キャラの色・アイコン |
+| `js/chars.js` | 3キャラ（みき・のあ・りお）の色・アイコン |
+| `js/cloud.js` / `js/firebase-config.js` | Googleログインとクラウドセーブ |
+| `js/decor.js` | 画面の飾りに使う写真 |
 | `js/modes/*.js` | 各モード。`generate(n)` で問題を作り、`mount(el, puzzle, api)` で盤面を表示、`check(puzzle)` でテスト用の検証 |
 | `data/rewards.json` | ステージと報酬画像の対応（`image: null` なら仮画像） |
 | `tools/build-rewards.js` | `rewards.json` を作り直す（設定済みの画像は残す） |
 
 ## 報酬画像の差し替え
 
-`assets/rewards/` に画像を置き、`data/rewards.json` の該当ステージの `image` にパスを書きます。
+`assets/rewards/` に幅720pxのJPEG、`assets/thumbs/` に幅240pxのJPEGを置き、`data/rewards.json` の該当ステージの `image` と `thumb` にパスを書きます。`image` が `null` のステージは仮画像になります。

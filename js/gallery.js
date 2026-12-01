@@ -42,7 +42,7 @@ export function showGallery({ back }) {
         grid.append(el('div', { class: 'thumb unknown', 'aria-label': '未獲得' }, el('span', { text: '？' })));
         return;
       }
-      const img = el('img', { alt: `No.${String(it.no).padStart(3, '0')}`, 'data-src': it.url });
+      const img = el('img', { alt: `No.${String(it.no).padStart(3, '0')}`, 'data-src': it.thumb || it.url });
       const b = el('button', { class: 'thumb', onclick: () => { sound('tap'); openViewer(owned, owned.indexOf(it)); } }, img,
         el('span', { class: 'thumb-no', text: String(it.no).padStart(3, '0') }));
       grid.append(b);

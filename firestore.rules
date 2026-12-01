@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 自分のセーブデータだけ読み書きできる
+    match /saves/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['cleared', 'settings', 'updatedAt', 'serverTime'])
+        && request.resource.data.cleared is map
+        && request.resource.data.cleared.size() <= 300;
+    }
+  }
+}

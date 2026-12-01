@@ -1,18 +1,19 @@
-// 3キャラの設定。icon が null の間は「色つきの丸＋文字」の仮素材で表示する。
+// 3キャラの設定。icon が null のときは「色つきの丸＋文字」で表示する。
 export const CHARS = [
-  { key: 'A', name: 'キャラA', color: '#ff4f7b', icon: null },
-  { key: 'B', name: 'キャラB', color: '#3d8bff', icon: null },
-  { key: 'C', name: 'キャラC', color: '#ffb52e', icon: null },
+  { key: 'み', name: 'みき', color: '#ff5c9a', icon: 'assets/chars/miki.jpg' },
+  { key: 'の', name: 'のあ', color: '#9b6bff', icon: 'assets/chars/noa.jpg' },
+  { key: 'り', name: 'りお', color: '#2f8bff', icon: 'assets/chars/rio.jpg' },
 ];
 
-// SVG 内にキャラのボールを描く
+let uid = 0;
+// SVG 内にキャラのボール（丸く切り抜いた顔）を描く
 export function ballSvg(charIndex, cx, cy, r) {
   const c = CHARS[charIndex];
   if (c.icon) {
-    const id = `clip-${charIndex}-${Math.random().toString(36).slice(2, 8)}`;
-    return `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
-      <image href="${c.icon}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>
-      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c.color}" stroke-width="${r * 0.18}"/>`;
+    const id = `ballclip-${++uid}`;
+    return `<g class="ball"><clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>
+      <circle cx="${cx}" cy="${cy}" r="${r + r * 0.16}" fill="${c.color}"/>
+      <image href="${c.icon}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/></g>`;
   }
   return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.color}" stroke="#fff" stroke-width="${r * 0.12}"/>
     <text x="${cx}" y="${cy}" fill="#fff" font-size="${r * 1.1}" font-weight="bold" text-anchor="middle" dominant-baseline="central">${c.key}</text>`;

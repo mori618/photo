@@ -351,3 +351,168 @@ button:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* =========================================================
+   写真を使った装飾
+   ========================================================= */
+[hidden] { display: none !important; }
+
+/* ---- タイトル：写真のスライドショー＋ポラロイド ---- */
+.title-screen { background: #0c0a14; }
+.title-slides { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
+.title-slides::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(12,10,20,.55) 0%, rgba(12,10,20,.25) 35%, rgba(12,10,20,.8) 70%, #0c0a14 100%),
+    radial-gradient(circle at 20% 10%, rgba(255,111,159,.25), transparent 50%);
+}
+.slide-bg {
+  position: absolute; inset: -6%;
+  background: center / cover no-repeat;
+  opacity: 0;
+  animation: kenburns 25s infinite;
+  filter: saturate(1.05);
+}
+@keyframes kenburns {
+  0% { opacity: 0; transform: scale(1.02) translate(0, 0); }
+  4% { opacity: 1; }
+  20% { opacity: 1; }
+  26% { opacity: 0; transform: scale(1.12) translate(-2%, -2%); }
+  100% { opacity: 0; }
+}
+.title-screen > *:not(.title-slides) { position: relative; z-index: 1; }
+.title-top { display: flex; justify-content: flex-end; padding: 12px 14px 0; }
+.title-art { gap: 14px; }
+.polaroids { position: relative; width: 240px; height: 190px; margin-bottom: 4px; }
+.polaroid {
+  position: absolute; top: 0; left: 50%;
+  width: 118px; padding: 7px 7px 26px; background: #fbf8f2; border-radius: 4px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.55);
+  animation: drop .9s cubic-bezier(.2,.9,.3,1.3) both;
+}
+.polaroid img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; }
+.polaroid.p0 { transform: translateX(-125%) rotate(-12deg); top: 22px; animation-delay: .1s; }
+.polaroid.p1 { transform: translateX(-50%) rotate(2deg); z-index: 2; animation-delay: .25s; }
+.polaroid.p2 { transform: translateX(25%) rotate(11deg); top: 26px; animation-delay: .4s; }
+@keyframes drop { from { opacity: 0; translate: 0 -30px; } to { opacity: 1; translate: 0 0; } }
+.title-logo { text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+.logo-main {
+  font-size: clamp(36px, 11vw, 54px);
+  background: linear-gradient(180deg, #fff 30%, #ffc2d8);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(255,111,159,.55));
+}
+.title-sub { letter-spacing: .4em; padding-left: .4em; font-size: clamp(18px, 5.5vw, 24px); color: #bfe3ff; }
+.title-progress { width: min(280px, 80%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.progress-bar { width: 100%; height: 8px; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; }
+.progress-bar i, .mode-progress i { display: block; height: 100%; background: linear-gradient(90deg, #ff6f9f, #ffd34d); border-radius: inherit; }
+.title-count { color: #e7e3ff; }
+.title-count b { color: var(--gold); font-size: 20px; }
+.menu-row { display: flex; gap: 12px; }
+.title-menu .big-btn:not(.primary) { background: rgba(49,44,75,.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+
+/* ---- アカウント表示 ---- */
+.account-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 6px 12px; border-radius: 99px;
+  background: rgba(20,18,31,.7); border: 1px solid rgba(255,255,255,.15);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  font-size: 14px; color: #fff;
+}
+.account-chip .dot { width: 10px; height: 10px; border-radius: 50%; background: #9a94b8; }
+.account-chip.signed .dot { background: #3fd68a; }
+.account-chip .chip-action { color: var(--accent2); font-weight: 700; }
+.account-chip.signed.error .chip-action { color: var(--danger); }
+.account-chip .chip-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.avatar.big { width: 52px; height: 52px; }
+
+/* ---- モード選択：表紙写真つきカード ---- */
+.mode-card {
+  position: relative; overflow: hidden; min-height: 112px;
+  background: var(--panel);
+  isolation: isolate;
+}
+.mode-card::before {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background: var(--cover) right 20% / 55% auto no-repeat;
+  background-size: cover;
+  background-position: 80% 22%;
+  opacity: .9;
+}
+.mode-card::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(25,22,40,.98) 0%, rgba(25,22,40,.9) 45%, rgba(25,22,40,.35) 100%);
+}
+.mode-card .mode-icon { box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.mode-card.locked::before { filter: grayscale(1) blur(3px); }
+.mode-lock { position: absolute; right: 14px; top: 12px; font-size: 22px; }
+.mode-progress { margin-top: 8px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; max-width: 75%; }
+
+/* ---- ステージ選択：バナー＋サムネ ---- */
+.stage-hero {
+  position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 14px;
+  min-height: 120px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end;
+  background: var(--cover) center 25% / cover no-repeat;
+  isolation: isolate;
+}
+.stage-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(20,18,31,.05), rgba(20,18,31,.88)); }
+.hero-name { font-size: 22px; font-weight: 900; text-shadow: 0 2px 8px #000; }
+.hero-sub { font-size: 15px; color: #e7e3ff; text-shadow: 0 1px 4px #000; }
+.stage-btn { position: relative; overflow: hidden; isolation: isolate; }
+.stage-btn.cleared { background: #2a2447 var(--thumb) center 20% / cover no-repeat; border-color: rgba(255,211,77,.55); }
+.stage-btn.cleared::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.65)); }
+.stage-btn.cleared .stage-no { text-shadow: 0 1px 4px #000; }
+
+/* ---- プレイ：ぼかした写真の背景 ---- */
+.play-screen { isolation: isolate; }
+.play-bg {
+  position: absolute; inset: -40px; z-index: -1;
+  background: center / cover no-repeat;
+  filter: blur(26px) brightness(.35) saturate(1.2);
+  transform: scale(1.1);
+}
+.play-screen .bar, .play-screen .play-foot { background: rgba(20,18,31,.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.moves.bump { animation: bump .25s; display: inline-block; }
+@keyframes bump { 50% { transform: scale(1.35); } }
+.amida-svg .goal { opacity: .9; }
+
+/* ---- クリア：ポラロイド＋紙吹雪 ---- */
+.result-card {
+  background: linear-gradient(180deg, rgba(49,44,75,.96), rgba(31,27,50,.97));
+  box-shadow: 0 20px 60px rgba(0,0,0,.6);
+}
+.result-stars { display: flex; gap: 6px; justify-content: center; }
+.result-stars span { color: #4a4466; display: inline-block; animation: starpop .5s both; }
+.result-stars span.on { color: var(--gold); text-shadow: 0 0 14px rgba(255,211,77,.8); }
+@keyframes starpop { from { transform: scale(0) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.result-photo {
+  position: relative; padding: 8px 8px 30px; background: #fbf8f2; border-radius: 4px;
+  transform: rotate(-2deg); box-shadow: 0 12px 30px rgba(0,0,0,.5);
+  animation: pop .6s cubic-bezier(.2,.9,.3,1.3); cursor: zoom-in; max-width: 72%;
+}
+.result-photo .result-img { display: block; max-width: 100%; max-height: 38dvh; width: auto; border-radius: 0; box-shadow: none; animation: none; aspect-ratio: auto; object-fit: contain; }
+.photo-cap { position: absolute; left: 0; right: 0; bottom: 6px; color: #3a3550; font-size: 14px; font-weight: 700; font-family: "Segoe Print", "Bradley Hand", cursive, sans-serif; }
+.new-badge { position: absolute; top: -10px; right: -12px; padding: 3px 10px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 900; transform: rotate(8deg); box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 30; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translate(var(--dx), 105dvh) rotate(var(--r)); } }
+
+/* ---- ギャラリー ---- */
+.thumb:not(.unknown) { box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+.thumb img { object-position: top; }
+
+/* ---- 設定 ---- */
+.setting-card { background: var(--panel); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.setting-card h2 { margin: 0; font-size: 17px; }
+.setting-help { margin: 0; color: var(--muted); font-size: 14px; }
+.big-btn.google { background: #fff; color: #222; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.g-logo { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); }
+.account-row { display: flex; align-items: center; gap: 12px; }
+.account-name { font-weight: 800; }
+.sync-state { font-size: 14px; color: #3fd68a; }
+.sync-state.error { color: var(--danger); }
+.sync-state.syncing { color: var(--muted); }
+.btn-row { display: flex; gap: 10px; }
+.big-btn.small { font-size: 16px; min-height: 48px; padding: 10px 12px; }
+.code-box { width: 100%; font: 14px/1.4 ui-monospace, monospace; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; -webkit-user-select: text; user-select: text; }
