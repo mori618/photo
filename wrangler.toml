@@ -11,6 +11,6 @@ GOOGLE_CLIENT_ID = "1004581390920-9bb0ae82ck4ude6kc3dk4d08g1b0241k.apps.googleus
 [[d1_databases]]
 binding = "DB"
 database_name = "photo-puzzle"
-# `npx wrangler d1 create photo-puzzle` の出力に表示される ID に置き換える
-database_id = "REPLACE_WITH_D1_ID"
+# D1 の ID（npx wrangler d1 create photo-puzzle で作成済み）
+database_id = "53df54ef-f11a-4a60-9956-9348b3476287"
 migrations_dir = "migrations"

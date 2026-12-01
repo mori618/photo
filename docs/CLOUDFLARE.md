@@ -3,25 +3,21 @@
 ゲーム本体は Cloudflare Pages、クラウドセーブの API は Pages Functions（`functions/api/`）、
 データは D1（`photo-puzzle`）に置きます。ggdemon と同じアカウント・同じ Google クライアントIDを使います。
 
-## 初回だけ
+## 構成（作成済み）
 
-```bash
-npm install
-npx wrangler d1 create photo-puzzle      # 表示された database_id を wrangler.toml に書く
-npm run db:migrate                        # テーブルを作る
-npm run deploy                            # dist/ を作って Pages に公開
-```
-
-- 公開後の URL（例 `https://photo-puzzle.pages.dev`）を、Google Cloud の OAuth クライアント
-  （ggdemon と同じもの）の「承認済みの JavaScript 生成元」に追加する
+- D1 データベース `photo-puzzle`（ID は wrangler.toml、テーブルは migrations/ で作成済み）
+- Cloudflare Pages は GitHub の `mori618/photo` と連携し、`main` に push すると自動で公開される
+  - ビルドコマンド: `node tools/build.js`
+  - 出力ディレクトリ: `dist`
+  - D1 の割り当てと GOOGLE_CLIENT_ID は wrangler.toml から読み込まれる
+- 公開 URL を Google Cloud の OAuth クライアント（ggdemon と同じもの）の
+  「承認済みの JavaScript 生成元」に追加する
 - 閲覧者を絞る場合は Cloudflare Zero Trust → Access → アプリケーションで、この Pages の URL を
   「許可したメールアドレスのみ」に設定する（50人まで無料）
 
-## 更新するとき
+## テーブルを変えるとき
 
-```bash
-npm run deploy
-```
+migrations/ に SQL を追加して `npm run db:migrate`。
 
 ## ローカルで API ごと動かす
 

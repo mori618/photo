@@ -15,7 +15,7 @@ python3 -m http.server 8000
 
 ## 公開
 
-Cloudflare Pages に公開します（`npm run deploy`）。手順は [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)。
+Cloudflare Pages と GitHub を連携しており、`main` に push すると自動で公開されます。手順は [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)。
 
 ## セーブデータ
 
