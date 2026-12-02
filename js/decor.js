@@ -6,7 +6,7 @@ export const TITLE_POLAROIDS = ['assets/thumbs/r005.jpg', 'assets/thumbs/r014.jp
 export const MODE_COVER = {
   amida: 'assets/rewards/r013.jpg',
   lines: 'assets/rewards/r015.jpg',
-  shapes: 'assets/rewards/r010.jpg',
+  shift: 'assets/rewards/r010.jpg',
   spotlight: 'assets/rewards/r007.jpg',
   slide: 'assets/rewards/r014.jpg',
 };
