@@ -14,7 +14,7 @@ export async function loadRewards() {
   }
 }
 
-// 通し番号（No.001〜200）
+// 通し番号（No.001〜225）
 export function rewardNo(id) {
   return table.get(id)?.no ?? null;
 }

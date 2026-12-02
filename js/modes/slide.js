@@ -1,13 +1,13 @@
-// 4-5 スライドパズル（ボーナス）
+// 4-5 スライドパズル
 import { stageRng } from '../rng.js';
 import { loadImage, coverTileStyle } from '../rewards.js';
 import { el, fitBox, wait } from '../ui.js';
 
-const COUNT = 20;
+const COUNT = 45;
 
 function sizeFor(n) {
-  if (n <= 7) return 3;
-  if (n <= 14) return 4;
+  if (n <= 15) return 3;
+  if (n <= 35) return 4;
   return 5;
 }
 
@@ -64,7 +64,7 @@ export function generate(n) {
   for (let attempt = 0; ; attempt++) {
     const rng = stageRng('slide', n, attempt);
     let arr = [...Array(N).keys()];
-    const taps = size === 3 ? 10 + Math.floor(n / 2) : size === 4 ? 16 + n : 22 + n;
+    const taps = size === 3 ? 8 + Math.floor(n / 2) : size === 4 ? 16 + (n - 15) : 30 + (n - 35) * 2;
     const solution = [];
     let lastAxis = -1;
     for (let i = 0; i < taps; i++) {
@@ -188,8 +188,7 @@ export default {
   name: 'スライドパズル',
   short: 'スライド',
   count: COUNT,
-  bonus: true,
-  desc: '報酬画像を並べ直そう',
+  desc: '写真を並べ直して完成させよう',
   generate,
   check,
   mount,

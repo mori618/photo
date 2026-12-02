@@ -1,5 +1,5 @@
 // 画面遷移・セーブまわり
-import { MODES, MAIN_MODES, globalNo } from './modes/index.js';
+import { MODES, globalNo } from './modes/index.js';
 import * as save from './storage.js';
 import { loadRewards, rewardUrl, rewardThumb } from './rewards.js';
 import { play as sound } from './sound.js';
@@ -37,16 +37,13 @@ const pad3 = (n) => String(n).padStart(3, '0');
 const abs = (u) => new URL(u, document.baseURI).href;
 
 // ---- 進行状況 ----
-const mainClearTotal = () => MAIN_MODES.reduce((s, m) => s + save.clearedCount(m.id, m.count), 0);
-
 export function unlockedCount(mode) {
-  if (mode.bonus) return Math.min(mode.count, Math.floor(mainClearTotal() / 9));
   let n = 1;
   while (n < mode.count && save.isCleared(mode.id, n)) n++;
   return n;
 }
 
-const isUnlocked = (mode, n) => (mode.bonus ? n <= unlockedCount(mode) : n === 1 || save.isCleared(mode.id, n - 1) || save.isCleared(mode.id, n));
+const isUnlocked = (mode, n) => n === 1 || save.isCleared(mode.id, n - 1) || save.isCleared(mode.id, n);
 
 export function rewardFor(mode, n) {
   const id = save.stageId(mode.id, n);
@@ -111,29 +108,21 @@ function showModes() {
   for (const m of MODES) {
     const cleared = save.clearedCount(m.id, m.count);
     const stars = save.starTotal(m.id, m.count);
-    const open = unlockedCount(m);
-    const locked = m.bonus && open === 0;
     const info = [
       el('span', { class: 'mode-stat', text: `クリア ${cleared}/${m.count}` }),
       el('span', { class: 'mode-stat star', text: `★ ${stars}/${m.count * 3}` }),
     ];
-    if (m.bonus) info.push(el('span', { class: 'mode-stat', text: `開放 ${open}/${m.count}` }));
-    const card = el('button', { class: `mode-card mode-${m.id}${locked ? ' locked' : ''}`, style: `--cover:url("${abs(MODE_COVER[m.id])}")`, onclick: () => {
-      if (locked) {
-        sound('fail');
-        toast(`本編を合計 9 面クリアすると開きます（いま ${mainClearTotal()} 面）`);
-        return;
-      }
+    const card = el('button', { class: `mode-card mode-${m.id}`, style: `--cover:url("${abs(MODE_COVER[m.id])}")`, onclick: () => {
       sound('tap');
       showStages(m);
     } },
     el('div', { class: 'mode-icon', 'aria-hidden': 'true' }),
     el('div', { class: 'mode-body' },
-      el('div', { class: 'mode-name' }, m.name, m.bonus ? el('span', { class: 'badge', text: 'ボーナス' }) : null),
-      el('div', { class: 'mode-desc', text: m.bonus ? '本編を9面クリアするごとに1面開く' : m.desc }),
+      el('div', { class: 'mode-name' }, m.name),
+      el('div', { class: 'mode-desc', text: m.desc }),
       el('div', { class: 'mode-stats' }, info),
       el('div', { class: 'mode-progress' }, el('i', { style: `width:${(cleared / m.count) * 100}%` }))),
-    locked ? el('span', { class: 'mode-lock', text: '🔒' }) : null);
+  );
     list.append(card);
   }
   screen('modes-screen', header('モード選択', showTitle), el('main', { class: 'scroll' }, list));
@@ -153,7 +142,7 @@ function showStages(mode) {
     b.addEventListener('click', () => {
       if (!open) {
         sound('fail');
-        toast(mode.bonus ? '本編をもっとクリアすると開きます' : '前の面をクリアすると開きます');
+        toast('前の面をクリアすると開きます');
         return;
       }
       sound('tap');
@@ -161,9 +150,7 @@ function showStages(mode) {
     });
     grid.append(b);
   }
-  const sub = mode.bonus
-    ? `開放 ${unlockedCount(mode)}/${mode.count}　本編クリア合計 ${mainClearTotal()}`
-    : `クリア ${save.clearedCount(mode.id, mode.count)}/${mode.count}　★ ${save.starTotal(mode.id, mode.count)}`;
+  const sub = `クリア ${save.clearedCount(mode.id, mode.count)}/${mode.count}　★ ${save.starTotal(mode.id, mode.count)}`;
   const hero = el('div', { class: 'stage-hero', style: `--cover:url("${abs(MODE_COVER[mode.id])}")` },
     el('div', { class: 'hero-name', text: mode.name }),
     el('div', { class: 'hero-sub', text: sub }));
