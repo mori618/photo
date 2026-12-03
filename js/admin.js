@@ -151,13 +151,27 @@ function tapStage(id) {
   if (selected?.kind === 'pool') {
     assign(id, selected.path);
     selected = null;
-  } else if (selected?.kind === 'stage' && selected.id !== id) {
-    swap(selected.id, id);
-    selected = null;
-  } else if (selected?.kind === 'stage') {
+  } else if (selected?.kind === 'stage' && selected.id === id) {
     selected = null;
   } else {
-    selected = { kind: 'stage', id };
+    selected = { kind: 'stage', id }; // 別の面をタップしたら選び直し
+  }
+  render();
+}
+
+// 選んだ面の写真を、フォルダから選んだ写真に差し替える。前の写真は「割り当てていない写真」に残る
+async function replaceFromFile(id, file) {
+  if (!file) return;
+  busy = true;
+  message = '写真を読み込んでいます…';
+  render();
+  const [path] = await addFiles([file]);
+  busy = false;
+  if (path) {
+    assign(id, path);
+    message = `${stageName(id)} の写真を差し替えました（前の写真は「割り当てていない写真」にあります）`;
+  } else {
+    message = '';
   }
   render();
 }
@@ -389,10 +403,17 @@ function render() {
   const help = selected?.kind === 'pool'
     ? '割り当てたい面をタップしてください（もう一度写真をタップで解除）'
     : sel
-      ? `${stageName(sel.id)} を選択中：別の面をタップで入れ替え／下の写真をタップで差し替え`
-      : '面をタップして選び、別の面で入れ替え、または下の写真で差し替え。PCではドラッグ＆ドロップもできます。';
+      ? `${stageName(sel.id)} を選択中：「フォルダから選んで差し替え」か、下の写真をタップで差し替え`
+      : '差し替えたい面をタップして選んでください。PCでは面どうしのドラッグで入れ替えもできます。';
 
+  const picker = el('input', { type: 'file', accept: 'image/*', hidden: true });
+  if (sel) picker.addEventListener('change', () => replaceFromFile(sel.id, picker.files[0]));
   const actions = sel ? el('div', { class: 'sel-actions' },
+    el('div', { class: 'sel-preview' },
+      sel.thumb ? el('img', { src: srcOf(sel.thumb), alt: '' }) : el('span', { text: '仮' }),
+      el('b', { text: stageName(sel.id) })),
+    el('button', { class: 'big-btn primary pick-btn', disabled: busy || null, onclick: () => picker.click() }, '📁 フォルダから選んで差し替え'),
+    picker,
     sel.image ? el('button', { class: 'big-btn small', onclick: () => window.open(srcOf(sel.image), '_blank') }, '大きく見る') : null,
     sel.image ? el('button', { class: 'big-btn small danger', onclick: () => { assign(sel.id, null); selected = null; render(); } }, '外す（仮画像にする）') : null,
     el('button', { class: 'big-btn small', onclick: () => { selected = null; render(); } }, '選択をやめる')) : null;

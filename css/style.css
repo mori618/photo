@@ -490,3 +490,24 @@ button:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
 .code-box { width: 100%; font: 14px/1.4 ui-monospace, monospace; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; -webkit-user-select: text; user-select: text; }
 
 .gsi-holder { min-height: 48px; display: flex; justify-content: center; align-items: center; }
+
+/* ---- 裏ステージ（R-18） ---- */
+.ura-card, .ura-set { background: linear-gradient(120deg, #3a0f1f, #1f0d24) !important; border-color: #a3264d !important; }
+.ura-card::before, .ura-card::after, .ura-set::before, .ura-set::after { display: none; }
+.ura-badge {
+  flex: none; width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #d81b4f; color: #fff; font-weight: 900; font-size: 15px; letter-spacing: -.02em;
+  border: 3px solid #fff; box-shadow: 0 0 0 2px #d81b4f, 0 4px 12px rgba(0,0,0,.4);
+}
+.ura-badge.small { width: 48px; height: 48px; font-size: 13px; }
+.ura-screen .bar { background: #2a0b18; border-bottom-color: #6e1a36; }
+.ura-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #3a0f1f; color: #ffc2d4; font-size: 14px; }
+.stage-hero.no-cover { background: linear-gradient(120deg, #4a1028, #1f0d24); }
+.ura-screen .stage-btn:not(.cleared):not(.locked) { background: #3a1630; border-color: #6e1a36; }
+.big-btn.ura-ok { background: #d81b4f; color: #fff; }
+.dialog-body { white-space: pre-line; }
+
+/* 結果カードが画面より高いときも上が切れないように */
+.result-overlay { overflow-y: auto; align-items: flex-start; }
+.result-overlay .result-card { margin: auto 0; max-height: none; }

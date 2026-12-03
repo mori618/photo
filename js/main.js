@@ -1,5 +1,5 @@
 // 画面遷移・セーブまわり
-import { MODES, globalNo } from './modes/index.js';
+import { MODES, MAIN_MODES, URA_MODES, globalNo } from './modes/index.js';
 import * as save from './storage.js';
 import { loadRewards, rewardUrl, rewardThumb } from './rewards.js';
 import { play as sound } from './sound.js';
@@ -76,8 +76,8 @@ function accountChip() {
 // ---- タイトル ----
 function showTitle() {
   current = showTitle;
-  const total = MODES.reduce((s, m) => s + m.count, 0);
-  const got = save.totalCleared();
+  const total = MAIN_MODES.reduce((s, m) => s + m.count, 0);
+  const got = MAIN_MODES.reduce((s, m) => s + save.clearedCount(m.id, m.count), 0);
   const slides = el('div', { class: 'title-slides', 'aria-hidden': 'true' },
     TITLE_SLIDES.map((src, i) => el('div', { class: 'slide-bg', style: `background-image:url("${src}");animation-delay:${i * 5}s` })));
   slides.style.setProperty('--n', TITLE_SLIDES.length);
@@ -97,7 +97,7 @@ function showTitle() {
     el('nav', { class: 'title-menu' },
       el('button', { class: 'big-btn primary', onclick: () => { sound('tap'); showModes(); } }, 'はじめる'),
       el('div', { class: 'menu-row' },
-        el('button', { class: 'big-btn', onclick: () => { sound('tap'); showGallery({ back: showTitle }); } }, 'ギャラリー'),
+        el('button', { class: 'big-btn', onclick: () => { sound('tap'); showGallery({ back: showTitle, modes: MAIN_MODES }); } }, 'ギャラリー'),
         el('button', { class: 'big-btn', onclick: () => { sound('tap'); showSettings(); } }, '設定'))));
 }
 
@@ -105,7 +105,7 @@ function showTitle() {
 function showModes() {
   current = showModes;
   const list = el('div', { class: 'mode-list' });
-  for (const m of MODES) {
+  for (const m of MAIN_MODES) {
     const cleared = save.clearedCount(m.id, m.count);
     const stars = save.starTotal(m.id, m.count);
     const info = [
@@ -125,7 +125,53 @@ function showModes() {
   );
     list.append(card);
   }
+  const uraCleared = URA_MODES.reduce((s, m) => s + save.clearedCount(m.id, m.count), 0);
+  const uraTotal = URA_MODES.reduce((s, m) => s + m.count, 0);
+  list.append(el('button', { class: 'mode-card ura-card', onclick: () => { sound('tap'); enterUra(); } },
+    el('div', { class: 'ura-badge', text: 'R-18' }),
+    el('div', { class: 'mode-body' },
+      el('div', { class: 'mode-name' }, '裏ステージ'),
+      el('div', { class: 'mode-desc', text: '18歳以上の方向け・スライドパズル 20面×3' }),
+      el('div', { class: 'mode-stats' }, el('span', { class: 'mode-stat', text: `クリア ${uraCleared}/${uraTotal}` })),
+      el('div', { class: 'mode-progress' }, el('i', { style: `width:${(uraCleared / uraTotal) * 100}%` })))));
   screen('modes-screen', header('モード選択', showTitle), el('main', { class: 'scroll' }, list));
+}
+
+// ---- 裏ステージ（R-18） ----
+let uraConfirmed = false; // このページを開いている間は1回確認すればよい
+
+async function enterUra() {
+  if (!uraConfirmed) {
+    const ok = await confirmDialog(
+      '🔞 ここから先は R-18 です',
+      'この先には18歳未満の方に適さない表現を含む写真があります。\nあなたは18歳以上ですか？',
+      '18歳以上なので進む',
+      { cancelLabel: '18歳未満・戻る', okClass: 'ura-ok' });
+    if (!ok) return;
+    uraConfirmed = true;
+  }
+  showUra();
+}
+
+function showUra() {
+  current = showUra;
+  const list = el('div', { class: 'mode-list' });
+  for (const m of URA_MODES) {
+    const cleared = save.clearedCount(m.id, m.count);
+    const stars = save.starTotal(m.id, m.count);
+    list.append(el('button', { class: `mode-card ura-set mode-${m.id}`, onclick: () => { sound('tap'); showStages(m); } },
+      el('div', { class: 'ura-badge small', text: 'R-18' }),
+      el('div', { class: 'mode-body' },
+        el('div', { class: 'mode-name' }, m.name),
+        el('div', { class: 'mode-desc', text: m.desc }),
+        el('div', { class: 'mode-stats' },
+          el('span', { class: 'mode-stat', text: `クリア ${cleared}/${m.count}` }),
+          el('span', { class: 'mode-stat star', text: `★ ${stars}/${m.count * 3}` })),
+        el('div', { class: 'mode-progress' }, el('i', { style: `width:${(cleared / m.count) * 100}%` })))));
+  }
+  list.append(el('button', { class: 'big-btn', onclick: () => { sound('tap'); showGallery({ back: showUra, modes: URA_MODES, title: '裏ギャラリー' }); } }, '裏ギャラリー'));
+  screen('modes-screen ura-screen', header('裏ステージ R-18', showModes),
+    el('main', { class: 'scroll' }, el('p', { class: 'ura-note', text: '18歳以上の方向けのステージです。人前で開かないようご注意ください。' }), list));
 }
 
 // ---- ステージ選択 ----
@@ -151,10 +197,10 @@ function showStages(mode) {
     grid.append(b);
   }
   const sub = `クリア ${save.clearedCount(mode.id, mode.count)}/${mode.count}　★ ${save.starTotal(mode.id, mode.count)}`;
-  const hero = el('div', { class: 'stage-hero', style: `--cover:url("${abs(MODE_COVER[mode.id])}")` },
+  const hero = el('div', { class: `stage-hero${MODE_COVER[mode.id] ? '' : ' no-cover'}`, style: MODE_COVER[mode.id] ? `--cover:url("${abs(MODE_COVER[mode.id])}")` : null },
     el('div', { class: 'hero-name', text: mode.name }),
     el('div', { class: 'hero-sub', text: sub }));
-  screen(`stages-screen mode-${mode.id}`, header(mode.name, showModes), el('main', { class: 'scroll' }, hero, grid));
+  screen(`stages-screen mode-${mode.id}${mode.ura ? ' ura-screen' : ''}`, header(mode.name, mode.ura ? showUra : showModes), el('main', { class: 'scroll' }, hero, grid));
 }
 
 // ---- プレイ ----
@@ -176,7 +222,7 @@ function showPlay(mode, n) {
   const hintBtn = mode.hasHint ? el('button', { class: 'foot-btn', onclick: () => { sound('tap'); ctrl?.hint?.(); } }, 'ヒント') : null;
   const footer = el('footer', { class: 'play-foot' }, resetBtn, hintBtn, tools);
   const s = screen(`play-screen play-${mode.id}`,
-    el('div', { class: 'play-bg', style: `background-image:url("${MODE_COVER[mode.id]}")`, 'aria-hidden': 'true' }),
+    el('div', { class: 'play-bg', style: `background-image:url("${MODE_COVER[mode.id] || reward.url}")`, 'aria-hidden': 'true' }),
     header(`${mode.name} ${n}`, () => showStages(mode)),
     parEl, note, boardArea, footer);
 
@@ -379,7 +425,7 @@ export function toast(msg) {
   }, 2400);
 }
 
-function confirmDialog(title, body, okLabel) {
+function confirmDialog(title, body, okLabel, { cancelLabel = 'やめる', okClass = 'danger' } = {}) {
   return new Promise((resolve) => {
     const close = (v) => {
       d.remove();
@@ -390,8 +436,8 @@ function confirmDialog(title, body, okLabel) {
         el('p', { class: 'dialog-title', text: title }),
         el('p', { class: 'dialog-body', text: body }),
         el('div', { class: 'dialog-btns' },
-          el('button', { class: 'big-btn', onclick: () => close(false) }, 'やめる'),
-          el('button', { class: 'big-btn danger', onclick: () => close(true) }, okLabel))));
+          el('button', { class: 'big-btn', onclick: () => close(false) }, cancelLabel),
+          el('button', { class: `big-btn ${okClass}`, onclick: () => close(true) }, okLabel))));
     document.body.append(d);
   });
 }

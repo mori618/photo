@@ -58,13 +58,15 @@ function bfsPar(arr, size) {
   return null;
 }
 
-export function generate(n) {
-  const size = sizeFor(n);
+const mainTaps = (n, size) => (size === 3 ? 8 + Math.floor(n / 2) : size === 4 ? 16 + (n - 15) : 30 + (n - 35) * 2);
+
+export function generate(n, id = 'slide', sizeOf = sizeFor, tapsOf = mainTaps) {
+  const size = sizeOf(n);
   const N = size * size;
   for (let attempt = 0; ; attempt++) {
-    const rng = stageRng('slide', n, attempt);
+    const rng = stageRng(id, n, attempt);
     let arr = [...Array(N).keys()];
-    const taps = size === 3 ? 8 + Math.floor(n / 2) : size === 4 ? 16 + (n - 15) : 30 + (n - 35) * 2;
+    const taps = tapsOf(n, size);
     const solution = [];
     let lastAxis = -1;
     for (let i = 0; i < taps; i++) {
@@ -84,7 +86,7 @@ export function generate(n) {
     if (isSolved(arr)) continue;
     const par = size === 3 ? bfsPar(arr, size) : taps;
     if (size === 3 && par < 6) continue;
-    return { mode: 'slide', stage: n, size, tiles: arr, par, solution };
+    return { mode: id, stage: n, size, tiles: arr, par, solution };
   }
 }
 
@@ -181,6 +183,11 @@ export function mount(root, puzzle, api) {
       await wait(900);
     },
   };
+}
+
+// 同じルールで別の面セットを作る（裏ステージ用）
+export function createSlideSet({ id, name, short, count, desc, sizeOf, tapsOf, ura = false }) {
+  return { id, name, short, count, desc, ura, generate: (n) => generate(n, id, sizeOf, tapsOf), check, mount };
 }
 
 export default {

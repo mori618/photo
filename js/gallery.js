@@ -7,9 +7,9 @@ import { el } from './ui.js';
 
 let currentTab = 'all';
 
-function allItems() {
+function allItems(modes) {
   const items = [];
-  for (const m of MODES) {
+  for (const m of modes) {
     for (let n = 1; n <= m.count; n++) {
       const got = save.isCleared(m.id, n);
       items.push({ mode: m, n, got, ...(got ? rewardFor(m, n) : { id: save.stageId(m.id, n), no: null }) });
@@ -18,12 +18,13 @@ function allItems() {
   return items;
 }
 
-export function showGallery({ back }) {
-  const items = allItems();
+export function showGallery({ back, modes = MODES, title = 'ギャラリー' }) {
+  if (!modes.some((m) => m.id === currentTab)) currentTab = 'all';
+  const items = allItems(modes);
   const gotCount = items.filter((i) => i.got).length;
   const tabs = el('div', { class: 'tabs', role: 'tablist' });
   const grid = el('div', { class: 'gallery-grid' });
-  const tabDefs = [{ id: 'all', label: 'すべて' }, ...MODES.map((m) => ({ id: m.id, label: m.short }))];
+  const tabDefs = [{ id: 'all', label: 'すべて' }, ...modes.map((m) => ({ id: m.id, label: m.short }))];
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
@@ -56,7 +57,7 @@ export function showGallery({ back }) {
     tabs.append(el('button', { role: 'tab', 'data-id': t.id, onclick: () => { currentTab = t.id; sound('tap'); renderGrid(); } }, t.label, el('small', { text: count })));
   }
   screen('gallery-screen',
-    header('ギャラリー', () => { io.disconnect(); back(); }, el('span', { class: 'got-count', text: `${gotCount}/${items.length}` })),
+    header(title, () => { io.disconnect(); back(); }, el('span', { class: 'got-count', text: `${gotCount}/${items.length}` })),
     tabs,
     el('main', { class: 'scroll' }, grid));
   renderGrid();

@@ -1,7 +1,7 @@
 // セーブデータの形をそろえる・2つを合わせる処理。ブラウザとサーバー（functions/）の両方で使う。
 
 export const MAX_STARS = 3;
-const ID_RE = /^[a-z]+-\d{3}$/;
+const ID_RE = /^[a-z0-9]+-\d{3}$/;
 
 export function emptySave() {
   return { cleared: {}, settings: { sound: true }, updatedAt: 0 };
