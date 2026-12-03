@@ -47,10 +47,14 @@ node tests/verify-all.js
 | `server/` | クラウドセーブ API（Cloudflare Worker）と D1 のテーブル |
 | `js/server-config.js` | API の URL |
 | `js/decor.js` | 画面の飾りに使う写真 |
+| `admin.html` / `js/admin.js` | 写真の管理ページ |
 | `js/modes/*.js` | 各モード。`generate(n)` で問題を作り、`mount(el, puzzle, api)` で盤面を表示、`check(puzzle)` でテスト用の検証 |
 | `data/rewards.json` | ステージと報酬画像の対応（`image: null` なら仮画像） |
 | `tools/build-rewards.js` | `rewards.json` を作り直す（設定済みの画像は残す） |
 
 ## 報酬画像の差し替え
 
+ブラウザの管理ページ（https://mori618.github.io/photo/admin.html）で、追加・入れ替え・保存までできます。使い方は [docs/ADMIN.md](docs/ADMIN.md)。
+
+手作業で行う場合：
 `assets/rewards/` に幅720pxのJPEG、`assets/thumbs/` に幅240pxのJPEGを置き、`data/rewards.json` の該当ステージの `image` と `thumb` にパスを書きます。`image` が `null` のステージは仮画像になります。
